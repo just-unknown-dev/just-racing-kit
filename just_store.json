@@ -1,0 +1,70 @@
+{
+  "author": {
+    "name": "Just Unknown",
+    "url": "https://justunknown.com"
+  },
+  "category": "kits",
+  "description": "Racing in 3-D on the engine's wheeled vehicles (Jolt): player and AI drivers, races with laps, positions, wrong way and respawns, kart items (turbos, cones, tyres, shields), damage and flying debris, smoke and dust, chase and TV cameras, ghost laps, replays, and a second camera view for split-screen. On Windows, macOS, Linux, Android and iOS (3-D does not run on the web).",
+  "editor": {
+    "editorOnlyLibraries": [
+      "editor.dart",
+      "src/editor/"
+    ],
+    "modules": [
+      {
+        "class": "RacingModule",
+        "library": "package:just_racing_kit/editor.dart",
+        "order": 17
+      }
+    ]
+  },
+  "id": "just_racing_kit",
+  "kind": "kit",
+  "license": {
+    "file": "LICENSE",
+    "spdx": "BSD-3-Clause"
+  },
+  "name": "Racing Kit",
+  "previews": [],
+  "requires": {
+    "just_game_engine": "^2.1.0",
+    "just_game_engine_editor": "^0.2.0"
+  },
+  "runtime": {
+    "componentTypes": [
+      "BoostPad3DComponent",
+      "Debris3DComponent",
+      "ItemBox3DComponent",
+      "Puff3DComponent",
+      "RaceCar3DComponent",
+      "RaceGridSlot3DComponent",
+      "RaceHazard3DComponent",
+      "RaceTrack3DComponent",
+      "RaceWaypoint3DComponent",
+      "TrackCamera3DComponent"
+    ],
+    "extensions": [
+      {
+        "const": "RacingKit.extension",
+        "library": "package:just_racing_kit/just_racing_kit.dart",
+        "order": 30
+      }
+    ],
+    "setup": {
+      "file": "lib/game/racing_game.dart",
+      "snippet": "// The kit's cars are 3-D: EngineConfig(services: [Graphics3D(),\n// Physics3D()]), with Jolt built (pubspec: hooks: user_defines: just_jolt: build: true).\nRacingKit.registerSystems(\n  engine.world,\n  sources: (player) => [(engine.input.actionsFor(player) ?? engine.input.actions, 'driver')],\n);"
+    }
+  },
+  "schema": 1,
+  "stage": "beta",
+  "summary": "3-D racing: cars, races, AI, items, damage, cameras, ghosts, split-screen.",
+  "tags": [
+    "3d",
+    "racing",
+    "cars",
+    "kart",
+    "vehicle",
+    "ai"
+  ],
+  "version": "0.1.0-beta.1"
+}
