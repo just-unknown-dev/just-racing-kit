@@ -1,4 +1,4 @@
-/// The design-time half of the racing kit: its pieces as prefabs in a 3-D
+/// The design-time half of the racing kit: its pieces as prefabs in a 3-D or 2-D
 /// scene's Level Designer, and scene-tree icons.
 ///
 /// Kept out of `just_racing_kit.dart` so the runtime library carries no

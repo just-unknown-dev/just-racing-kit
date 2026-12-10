@@ -4,7 +4,7 @@
     "url": "https://justunknown.com"
   },
   "category": "kits",
-  "description": "Racing in 3-D on the engine's wheeled vehicles (Jolt): player and AI drivers, races with laps, positions, wrong way and respawns, kart items (turbos, cones, tyres, shields), damage and flying debris, smoke and dust, chase and TV cameras, ghost laps, replays, and a second camera view for split-screen. On Windows, macOS, Linux, Android and iOS (3-D does not run on the web).",
+  "description": "Racing in 3-D on the engine's wheeled vehicles (Jolt): player and AI drivers, races with laps, positions, wrong way and respawns, kart items (turbos, cones, tyres, shields), damage and flying debris, smoke and dust, chase and TV cameras, ghost laps, replays, and a second camera view for split-screen. And top-down racing in 2-D on Box2D: cars with tyre grip and drifts, the same race rules and AI, a camera that leads the car, and ghost laps. 3-D on Windows, macOS, Linux, Android and iOS (3-D does not run on the web); 2-D everywhere.",
   "editor": {
     "editorOnlyLibraries": [
       "editor.dart",
@@ -36,11 +36,16 @@
       "Debris3DComponent",
       "ItemBox3DComponent",
       "Puff3DComponent",
+      "RaceCar2DComponent",
       "RaceCar3DComponent",
+      "RaceGridSlot2DComponent",
       "RaceGridSlot3DComponent",
       "RaceHazard3DComponent",
+      "RaceTrack2DComponent",
       "RaceTrack3DComponent",
+      "RaceWaypoint2DComponent",
       "RaceWaypoint3DComponent",
+      "TopDownCar2DComponent",
       "TrackCamera3DComponent"
     ],
     "extensions": [
@@ -57,14 +62,16 @@
   },
   "schema": 1,
   "stage": "beta",
-  "summary": "3-D racing: cars, races, AI, items, damage, cameras, ghosts, split-screen.",
+  "summary": "Racing: 3-D cars, races, AI, items, damage, cameras, ghosts, split-screen; top-down 2-D races.",
   "tags": [
     "3d",
+    "2d",
     "racing",
     "cars",
     "kart",
     "vehicle",
-    "ai"
+    "ai",
+    "top-down"
   ],
   "version": "0.1.0-beta.1"
 }

@@ -1,5 +1,5 @@
-/// Racing gameplay for just_game_engine in 3-D, on Jolt's wheeled vehicles
-/// (the engine's `WheeledVehicle3DComponent`).
+/// Racing gameplay for just_game_engine: in 3-D on Jolt's wheeled vehicles
+/// (the engine's `WheeledVehicle3DComponent`), and top-down in 2-D on Box2D.
 ///
 /// - [RaceCar3DComponent]: a car in a race, driven by a player
 ///   ([HumanDriverSystem]: throttle, brakes that reverse, smoothed steering,
@@ -19,15 +19,26 @@
 ///   [RaceCameraView] draws a second camera for split-screen.
 /// - Ghost laps and replays ([RaceRecorderSystem], [GhostLap], [PoseTape]).
 /// - [CarHandling] and [CarSetup]: a car's physics from its shape and class.
+/// - Top-down 2-D: [RaceCar2DComponent] on a [TopDownCar2DComponent]
+///   ([TopDownCarSystem]: engine, brakes, tyre grip and drifts on a
+///   `RigidBody2DComponent`), driven by [HumanDriver2DSystem] or
+///   [AiDriver2DSystem]; the track is a [RaceTrack2DComponent] with
+///   [RaceWaypoint2DComponent]s and [RaceGridSlot2DComponent]s, raced by
+///   [RaceSystem2D] under the same rules and events; [RaceCamera2D] leads the
+///   car, [RaceRecorder2DSystem] keeps the ghost.
 ///
-/// [RacingKit] installs it all. This library never reaches the editor: its
+/// [RacingKit] installs it all ([RacingKit.systems] for 3-D,
+/// [RacingKit.systems2D] for 2-D). This library never reaches the editor: its
 /// design-time half is `package:just_racing_kit/editor.dart`.
 library;
 
 export 'src/camera/race_camera.dart';
+export 'src/camera/race_camera_2d.dart';
 export 'src/components/racing_components.dart';
+export 'src/components/racing_components_2d.dart';
 export 'src/damage/damage_system.dart';
 export 'src/drive/driver_systems.dart';
+export 'src/drive/driver_systems_2d.dart';
 export 'src/items/item_system.dart';
 export 'src/kit/car_setup.dart';
 export 'src/kit/racing_definitions.dart';

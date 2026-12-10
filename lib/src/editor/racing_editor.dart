@@ -4,10 +4,12 @@ import 'package:just_game_engine/just_game_engine.dart';
 import 'package:just_game_engine/just_game_engine_3d.dart';
 
 import '../components/racing_components.dart';
+import '../components/racing_components_2d.dart';
 
-/// The kit's prefabs for building a track in the Level Designer: racing
-/// line points, grid slots, item boxes, boost pads and TV cameras. Each is
-/// placed on the surface under the pointer.
+/// The kit's prefabs for building a track in the Level Designer: in 3-D
+/// racing line points, grid slots, item boxes, boost pads and TV cameras,
+/// each placed on the surface under the pointer; in 2-D racing line points
+/// and grid slots.
 abstract final class RacingPrefabs {
   static const String _category = 'Racing';
   static const Color _color = Color(0xFFF5746F);
@@ -41,7 +43,37 @@ abstract final class RacingPrefabs {
       TransformComponent(position: at.position + at.normal * 4),
       TrackCamera3DComponent(),
     ]),
+    _prefab2D('race_waypoint_2d', 'Racing Line Point 2D', Icons.more_horiz,
+        'A point of the racing line, mid-road: set its order after the one before.', const Size(24, 24), (p) => [
+      TransformComponent(position: Vector3(p.dx, p.dy, 0)),
+      RaceWaypoint2DComponent(),
+    ]),
+    _prefab2D('race_grid_2d', 'Grid Slot 2D', Icons.grid_on, 'A starting place, facing +X (turn it to face the road).',
+        const Size(48, 24), (p) => [
+      TransformComponent(position: Vector3(p.dx, p.dy, 0)),
+      RaceGridSlot2DComponent(),
+    ]),
   ];
+
+  static PrefabDefinition _prefab2D(
+    String id,
+    String name,
+    IconData icon,
+    String description,
+    Size size,
+    List<Component> Function(Offset position) build,
+  ) => PrefabDefinition(
+    id: id,
+    name: name,
+    category: _category,
+    icon: icon,
+    color: _color,
+    description: description,
+    placement: PrefabPlacement.point,
+    defaultSize: size,
+    namePrefix: name.replaceAll(' ', ''),
+    build: (position, size) => build(position),
+  );
 
   static PrefabDefinition _prefab(
     String id,
@@ -82,7 +114,7 @@ class RacingModule extends EditorModule {
   IconData? get icon => Icons.sports_score;
 
   @override
-  Set<SceneMode> get designerModes => const {SceneMode.threeD};
+  Set<SceneMode> get designerModes => const {SceneMode.threeD, SceneMode.twoD};
 
   @override
   List<PrefabDefinition> get prefabs => RacingPrefabs.all;
@@ -102,6 +134,11 @@ class RacingModule extends EditorModule {
         if (e.hasComponent<ItemBox3DComponent>()) return Icons.card_giftcard;
         if (e.hasComponent<BoostPad3DComponent>()) return Icons.fast_forward;
         if (e.hasComponent<TrackCamera3DComponent>()) return Icons.videocam_outlined;
+        if (e.hasComponent<RaceCar2DComponent>()) return Icons.directions_car;
+        if (e.hasComponent<TopDownCar2DComponent>()) return Icons.directions_car_outlined;
+        if (e.hasComponent<RaceTrack2DComponent>()) return Icons.route;
+        if (e.hasComponent<RaceWaypoint2DComponent>()) return Icons.more_horiz;
+        if (e.hasComponent<RaceGridSlot2DComponent>()) return Icons.grid_on;
         return null;
       },
     ),

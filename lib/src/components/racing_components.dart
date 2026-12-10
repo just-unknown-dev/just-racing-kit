@@ -1,5 +1,7 @@
 import 'package:just_game_engine/just_game_engine.dart';
 
+import 'racing_components_2d.dart';
+
 // The racing kit's components: plain data, saved in scenes and shown in the
 // editor; the kit's systems act on them. Units are metres and seconds; +Y
 // is down, and a car faces -Z (a glTF model facing +Z, once loaded).
@@ -37,11 +39,14 @@ enum RaceItem {
   shield,
 }
 
-/// A car in a race: on an entity with a `WheeledVehicle3DComponent` (and
-/// its body). Says who drives it; the race writes how it is doing.
-class RaceCar3DComponent extends Component {
+/// What every car in a race is, in 3-D ([RaceCar3DComponent]) and in 2-D
+/// (`RaceCar2DComponent`): who drives it, and how it is doing — its laps,
+/// its place, its turbo. The race rules (`RaceRules`) read and write it
+/// the same way in both; distances and speeds are in the world's units
+/// (metres in 3-D).
+abstract class RaceCarComponent extends Component {
   /// A car driven by [driver].
-  RaceCar3DComponent({
+  RaceCarComponent({
     this.driver = RaceDriverKind.ai,
     this.player = 0,
     this.carId = '',
@@ -54,6 +59,10 @@ class RaceCar3DComponent extends Component {
     this.grid = -1,
     this.cornerGrip = 11,
   });
+
+  /// [e]'s race car, 3-D or 2-D; null when it has none.
+  static RaceCarComponent? of(Entity e) =>
+      e.getComponent<RaceCar3DComponent>() ?? e.getComponent<RaceCar2DComponent>();
 
   /// Who drives it.
   RaceDriverKind driver;
@@ -189,17 +198,30 @@ class RaceCar3DComponent extends Component {
   double impactCooldown = 0;
 }
 
-/// A race track: on the track's root entity. Its racing line is the
-/// [RaceWaypoint3DComponent]s in the scene, in order.
-class RaceTrack3DComponent extends Component implements ShiftsWithOrigin {
-  /// A track raced over [laps].
-  RaceTrack3DComponent({
-    this.laps = 3,
-    this.trackName = '',
-    this.halfWidth = 7,
-    this.offRoadDrag = 0.9,
-    this.killHeight = 30,
+/// A car in a race: on an entity with a `WheeledVehicle3DComponent` (and
+/// its body). Says who drives it; the race writes how it is doing.
+class RaceCar3DComponent extends RaceCarComponent {
+  /// A car driven by [driver].
+  RaceCar3DComponent({
+    super.driver,
+    super.player,
+    super.carId,
+    super.displayName,
+    super.skill,
+    super.topSpeed,
+    super.boostForce,
+    super.usesItems,
+    super.durability,
+    super.grid,
+    super.cornerGrip,
   });
+}
+
+/// What every race track is, in 3-D ([RaceTrack3DComponent]) and 2-D
+/// (`RaceTrack2DComponent`): on the track's root entity.
+abstract class RaceTrackComponent extends Component {
+  /// A track raced over [laps].
+  RaceTrackComponent({this.laps = 3, this.trackName = '', this.halfWidth = 7, this.offRoadDrag = 0.9});
 
   /// How many laps a race is.
   int laps;
@@ -207,11 +229,25 @@ class RaceTrack3DComponent extends Component implements ShiftsWithOrigin {
   /// Its name, for menus and the HUD.
   String trackName;
 
-  /// The road's half width where a waypoint says nothing, metres.
+  /// The road's half width where a waypoint says nothing, in the world's
+  /// units (metres in 3-D).
   double halfWidth;
 
   /// How hard grass holds a car back: 0 not at all, 1 a lot.
   double offRoadDrag;
+}
+
+/// A race track: on the track's root entity. Its racing line is the
+/// [RaceWaypoint3DComponent]s in the scene, in order.
+class RaceTrack3DComponent extends RaceTrackComponent implements ShiftsWithOrigin {
+  /// A track raced over [laps].
+  RaceTrack3DComponent({
+    super.laps,
+    super.trackName,
+    super.halfWidth,
+    super.offRoadDrag,
+    this.killHeight = 30,
+  });
 
   /// A car this far below the track (+Y) has fallen off the world.
   double killHeight;

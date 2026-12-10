@@ -3,8 +3,10 @@ import 'dart:math' as math;
 import 'package:just_game_engine/just_game_engine.dart';
 
 import '../camera/race_camera.dart';
+import '../camera/race_camera_2d.dart';
 import '../damage/damage_system.dart';
 import '../drive/driver_systems.dart';
+import '../drive/driver_systems_2d.dart';
 import '../items/item_system.dart';
 import '../race/race_system.dart';
 import '../replay/race_replay.dart';
@@ -28,6 +30,9 @@ import 'racing_definitions.dart';
 /// `package:just_game_engine/just_game_engine_3d.dart`; the game's pubspec
 /// builds Jolt (`hooks: user_defines: just_jolt: build: true`), whose
 /// wheeled vehicles the cars are.
+///
+/// A top-down 2-D race needs no 3-D services: give the engine the extension
+/// and add [systems2D] (or call [registerSystems2D]).
 abstract final class RacingKit {
   /// Give it to the engine: the kit's components (saved, loaded, shown in
   /// the editor).
@@ -62,6 +67,37 @@ abstract final class RacingKit {
     RaceRecorderSystem(),
     RaceCameraSystem(),
   ];
+
+  /// The kit's systems for a top-down 2-D race: players' and the computer's
+  /// drivers, the cars' handling, the race, the recorder (ghost laps) and
+  /// the camera. Players' controls come from [sources]; [seed] makes the
+  /// computer's choices repeatable.
+  static List<System> systems2D({
+    required DriverInputSources sources,
+    RacingControls controls = const RacingControls(),
+    double countdown = 3,
+    int seed = 1,
+  }) => [
+    HumanDriver2DSystem(sources: sources, controls: controls),
+    AiDriver2DSystem(random: math.Random(seed)),
+    TopDownCarSystem(),
+    RaceSystem2D(countdownSeconds: countdown),
+    RaceRecorder2DSystem(),
+    RaceCamera2DSystem(),
+  ];
+
+  /// Adds [systems2D] to [world].
+  static void registerSystems2D(
+    World world, {
+    required DriverInputSources sources,
+    RacingControls controls = const RacingControls(),
+    double countdown = 3,
+    int seed = 1,
+  }) {
+    for (final system in systems2D(sources: sources, controls: controls, countdown: countdown, seed: seed)) {
+      world.addSystem(system);
+    }
+  }
 
   /// Adds [systems] to [world].
   static void registerSystems(

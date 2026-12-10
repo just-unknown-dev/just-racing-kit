@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:just_game_engine/just_game_engine.dart';
 import 'package:just_game_engine/just_game_engine_3d.dart';
 
 import '../components/racing_components.dart';
+import '../components/racing_components_2d.dart';
 import '../race/race_events.dart';
 import '../race/race_system.dart';
 
@@ -12,8 +14,63 @@ import '../race/race_system.dart';
 /// four wheels' (7 each).
 const int carFrameFloats = 35;
 
+/// Floats per 2-D car per frame: its x, y and angle.
+const int carFrameFloats2D = 3;
+
+/// What a [PoseTape] records and plays: one car's pose, as [floats] floats a
+/// frame — a 3-D car and its wheels ([CarRig]), or a 2-D car ([CarRig2D]).
+abstract interface class PoseRig {
+  /// The car.
+  Entity get body;
+
+  /// How many floats a frame of it takes.
+  int get floats;
+
+  /// Its pose now into [out] at [o]; nothing once the car is gone.
+  void capture(Float32List out, int o);
+
+  /// Poses it between frames [a] (at [ao]) and [b] (at [bo]) by [k];
+  /// nothing once the car is gone.
+  void apply(Float32List a, int ao, Float32List b, int bo, double k);
+}
+
+/// A 2-D car: its x, y and angle ([carFrameFloats2D] floats).
+final class CarRig2D implements PoseRig {
+  /// [body]'s pose.
+  CarRig2D(this.body);
+
+  @override
+  final Entity body;
+
+  @override
+  int get floats => carFrameFloats2D;
+
+  @override
+  void capture(Float32List out, int o) {
+    if (!body.isAlive) return;
+    final t = body.getComponent<TransformComponent>()!;
+    out[o] = t.position.x;
+    out[o + 1] = t.position.y;
+    out[o + 2] = t.angle;
+  }
+
+  @override
+  void apply(Float32List a, int ao, Float32List b, int bo, double k) {
+    if (!body.isAlive) return;
+    final t = body.getComponent<TransformComponent>();
+    if (t == null) return;
+    t.capturePrevious();
+    t.position.x = a[ao] + (b[bo] - a[ao]) * k;
+    t.position.y = a[ao + 1] + (b[bo + 1] - a[ao + 1]) * k;
+    // The short way round.
+    var turn = (b[bo + 2] - a[ao + 2]) % (2 * math.pi);
+    if (turn > math.pi) turn -= 2 * math.pi;
+    t.angle = a[ao + 2] + turn * k;
+  }
+}
+
 /// A car's body and up to four wheel entities, found once.
-final class CarRig {
+final class CarRig implements PoseRig {
   /// [body] and its [wheels] in order (0 front left .. 3 rear right).
   CarRig(this.body, this.wheels);
 
@@ -33,7 +90,11 @@ final class CarRig {
   }
 
   /// The car.
+  @override
   final Entity body;
+
+  @override
+  int get floats => carFrameFloats;
 
   /// Its wheels; null where it has none.
   final List<Entity?> wheels;
@@ -42,6 +103,7 @@ final class CarRig {
 
   /// Its pose now into [out] at [o] ([carFrameFloats] floats); nothing
   /// once the car is gone.
+  @override
   void capture(Float32List out, int o) {
     if (!body.isAlive) return;
     _put(body, out, o);
@@ -69,6 +131,7 @@ final class CarRig {
 
   /// Poses it between frames [a] (at [ao]) and [b] (at [bo]) by [k];
   /// nothing once the car is gone.
+  @override
   void apply(Float32List a, int ao, Float32List b, int bo, double k) {
     if (!body.isAlive) return;
     _set(body, a, ao, b, bo, k);
@@ -108,14 +171,22 @@ final class CarRig {
 
 /// Frames of poses at a fixed [rate], growing as they are recorded.
 final class PoseTape {
-  /// An empty tape of [cars] cars at [rate] frames a second.
-  PoseTape({required this.cars, this.rate = 20});
+  /// An empty tape of [cars] cars at [rate] frames a second, [floatsPerCar]
+  /// floats each: [carFrameFloats] for 3-D cars ([CarRig]),
+  /// [carFrameFloats2D] for 2-D ones ([CarRig2D]).
+  PoseTape({required this.cars, this.rate = 20, this.floatsPerCar = carFrameFloats});
 
   /// Cars per frame.
   final int cars;
 
   /// Frames a second.
   final double rate;
+
+  /// Floats per car per frame.
+  final int floatsPerCar;
+
+  /// Whether it holds 2-D poses (x, y, angle) rather than 3-D ones.
+  bool get isFlat => floatsPerCar == carFrameFloats2D;
 
   Float32List _data = Float32List(0);
   int _frames = 0;
@@ -126,7 +197,7 @@ final class PoseTape {
   /// How long it lasts, s.
   double get duration => _frames <= 1 ? 0 : (_frames - 1) / rate;
 
-  int get _stride => cars * carFrameFloats;
+  int get _stride => cars * floatsPerCar;
 
   /// Room for one more frame, its offset returned.
   int _grow() {
@@ -140,28 +211,28 @@ final class PoseTape {
   }
 
   /// Records [rigs] as the next frame.
-  void record(List<CarRig> rigs) {
+  void record(List<PoseRig> rigs) {
     final o = _grow();
     for (var i = 0; i < cars && i < rigs.length; i++) {
-      final at = o + i * carFrameFloats;
+      final at = o + i * floatsPerCar;
       if (rigs[i].body.isAlive) {
         rigs[i].capture(_data, at);
       } else if (o >= _stride) {
         // Deleted mid-race (an editor): it stays where it was last seen.
-        _data.setRange(at, at + carFrameFloats, _data, at - _stride);
+        _data.setRange(at, at + floatsPerCar, _data, at - _stride);
       }
     }
   }
 
   /// Poses [rigs] at [time] seconds in.
-  void play(List<CarRig> rigs, double time) {
+  void play(List<PoseRig> rigs, double time) {
     if (_frames == 0) return;
     final f = (time * rate).clamp(0.0, (_frames - 1).toDouble());
     final a = f.floor();
     final b = a + 1 < _frames ? a + 1 : a;
     final k = f - a;
     for (var i = 0; i < cars && i < rigs.length; i++) {
-      rigs[i].apply(_data, a * _stride + i * carFrameFloats, _data, b * _stride + i * carFrameFloats, k);
+      rigs[i].apply(_data, a * _stride + i * floatsPerCar, _data, b * _stride + i * floatsPerCar, k);
     }
   }
 
@@ -172,6 +243,13 @@ final class PoseTape {
   /// moved back (its floating origin shifted), or its places brought from
   /// true coordinates into the world's.
   void shiftOrigin(Vector3 by) {
+    if (isFlat) {
+      for (var o = 0; o + 2 < _frames * _stride; o += carFrameFloats2D) {
+        _data[o] -= by.x;
+        _data[o + 1] -= by.y;
+      }
+      return;
+    }
     for (var o = 0; o + 6 < _frames * _stride; o += 7) {
       _data[o] -= by.x;
       _data[o + 1] -= by.y;
@@ -179,11 +257,11 @@ final class PoseTape {
     }
   }
 
-  /// A tape of [data] ([cars] cars a frame).
-  factory PoseTape.of(Float32List data, {required int cars, double rate = 20}) {
-    final tape = PoseTape(cars: cars, rate: rate);
+  /// A tape of [data] ([cars] cars a frame, [floatsPerCar] floats each).
+  factory PoseTape.of(Float32List data, {required int cars, double rate = 20, int floatsPerCar = carFrameFloats}) {
+    final tape = PoseTape(cars: cars, rate: rate, floatsPerCar: floatsPerCar);
     tape._data = Float32List.fromList(data);
-    tape._frames = data.length ~/ (cars * carFrameFloats);
+    tape._frames = data.length ~/ (cars * floatsPerCar);
     return tape;
   }
 }
@@ -208,7 +286,8 @@ final class GhostLap {
   String encode({Vector3? origin}) {
     var data = tape.data;
     if (origin != null) {
-      final copy = PoseTape.of(data, cars: tape.cars, rate: tape.rate)..shiftOrigin(-origin);
+      final copy = PoseTape.of(data, cars: tape.cars, rate: tape.rate, floatsPerCar: tape.floatsPerCar)
+        ..shiftOrigin(-origin);
       data = copy.data;
     }
     final bytes = data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
@@ -217,6 +296,7 @@ final class GhostLap {
       'car': carId,
       'time': time,
       'rate': tape.rate,
+      if (tape.floatsPerCar != carFrameFloats) 'floats': tape.floatsPerCar,
       'data': base64Encode(bytes),
     });
   }
@@ -233,8 +313,12 @@ final class GhostLap {
       return GhostLap(
         carId: json['car'] as String,
         time: (json['time'] as num).toDouble(),
-        tape: PoseTape.of(floats, cars: 1, rate: (json['rate'] as num).toDouble())
-          ..shiftOrigin(origin ?? Vector3.zero()),
+        tape: PoseTape.of(
+          floats,
+          cars: 1,
+          rate: (json['rate'] as num).toDouble(),
+          floatsPerCar: (json['floats'] as num?)?.toInt() ?? carFrameFloats,
+        )..shiftOrigin(origin ?? Vector3.zero()),
       );
     } on Object {
       return null;
@@ -387,5 +471,141 @@ class RaceRecorderSystem extends System implements OriginShiftListener {
       final m = e?.getComponent<ModelComponent>();
       if (m != null && m.visible != visible) m.visible = visible;
     }
+  }
+}
+
+/// Records 2-D races and laps, and plays a ghost — [RaceRecorderSystem]'s
+/// 2-D side, on [CarRig2D]s:
+///
+/// - a race in progress: every car, from the green light, onto [replay]
+///   ([recordRace] on);
+/// - [ghostCar]'s laps: each lap onto a tape; a lap faster than [best]
+///   becomes it, and [onBest] hears;
+/// - [ghost]: an entity of the game's (a see-through sprite of the car)
+///   posed from [best] at the time [ghostCar] has spent on its lap, shown
+///   only while that lap's ghost is still running.
+class RaceRecorder2DSystem extends System {
+  /// A recorder; [rate] frames a second.
+  RaceRecorder2DSystem({this.rate = 30, this.recordRace = false}) {
+    priority = SystemPriorities.gameplay - 5;
+  }
+
+  /// Frames a second.
+  final double rate;
+
+  /// Whether the whole race is recorded for its replay.
+  bool recordRace;
+
+  /// The race so far; null until the start (or with [recordRace] off).
+  PoseTape? replay;
+
+  /// The cars on [replay], in its order.
+  List<CarRig2D> replayRigs = const [];
+
+  /// The car whose laps are recorded for a ghost.
+  Entity? ghostCar;
+
+  /// The fastest lap so far (loaded or driven).
+  GhostLap? best;
+
+  /// Hears a new [best].
+  void Function(GhostLap lap)? onBest;
+
+  /// The ghost: posed from [best]; null for none.
+  Entity? ghost;
+
+  /// Whether the ghost shows now (it hides once its lap is over).
+  bool get ghostVisible => _ghostVisible;
+  bool _ghostVisible = false;
+
+  @override
+  List<Type> get requiredComponents => const [TransformComponent, RaceCar2DComponent];
+
+  double _clock = 0, _next = 0;
+  int _recordingLap = 0;
+  PoseTape? _lap;
+  CarRig2D? _ghostRig;
+  double _lapClock = 0, _lapNext = 0;
+  EventSubscription? _laps, _start;
+
+  @override
+  void onAddedToWorld() {
+    _start = world.events.on<RaceStartEvent>((_) => _begin());
+    _laps = world.events.on<RaceLapEvent>(_onLap);
+  }
+
+  @override
+  void onRemovedFromWorld() {
+    _start?.cancel();
+    _laps?.cancel();
+  }
+
+  void _begin() {
+    final cars = entities.toList();
+    replayRigs = [for (final c in cars) CarRig2D(c)];
+    replay = recordRace ? PoseTape(cars: cars.length, rate: rate, floatsPerCar: carFrameFloats2D) : null;
+    _clock = 0;
+    _next = 0;
+    _recordingLap = 0;
+    _lap = null;
+  }
+
+  void _onLap(RaceLapEvent e) {
+    if (!identical(e.car, ghostCar)) return;
+    final lap = _lap;
+    final carId = e.car.getComponent<RaceCar2DComponent>()?.carId ?? '';
+    if (lap != null && lap.frames > 2 && (best == null || e.time < best!.time)) {
+      best = GhostLap(carId: carId, time: e.time, tape: lap);
+      onBest?.call(best!);
+    }
+    _lap = null; // the next starts as the car begins its next lap
+  }
+
+  @override
+  void update(double deltaTime) {
+    final race = world.getSystem<RaceSystem2D>()?.state;
+    if (race == null || race.phase == RacePhase.grid || race.phase == RacePhase.countdown) {
+      if (ghost != null) _showGhost(false);
+      return;
+    }
+    _clock += deltaTime;
+    final tape = replay;
+    if (tape != null && _clock >= _next) {
+      _next += 1 / rate;
+      tape.record(replayRigs);
+    }
+    final car = ghostCar?.getComponent<RaceCar2DComponent>();
+    final lapNow = car?.lap ?? 0;
+    if (lapNow >= 1 && lapNow != _recordingLap) {
+      _recordingLap = lapNow;
+      _ghostRig = CarRig2D(ghostCar!);
+      _lap = PoseTape(cars: 1, rate: rate, floatsPerCar: carFrameFloats2D);
+      _lapClock = 0;
+      _lapNext = 0;
+    }
+    final lap = _lap, rig = _ghostRig;
+    if (lap != null && rig != null) {
+      _lapClock += deltaTime;
+      if (_lapClock >= _lapNext) {
+        _lapNext += 1 / rate;
+        lap.record([rig]);
+      }
+    }
+    final g = ghost, b = best;
+    if (g != null && g.isAlive && b != null && car != null && car.lap >= 1 && !car.finished) {
+      final t = race.clock - car.lapStart;
+      _ghostVisible = t <= b.tape.duration;
+      b.tape.play([CarRig2D(g)], t);
+    } else {
+      _ghostVisible = false;
+    }
+    if (g != null) _showGhost(_ghostVisible);
+  }
+
+  void _showGhost(bool visible) {
+    final g = ghost;
+    if (g == null || !g.isAlive) return;
+    final r = g.getComponent<RenderableComponent>()?.renderable;
+    if (r != null && r.visible != visible) r.visible = visible;
   }
 }
