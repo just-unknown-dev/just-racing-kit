@@ -4,7 +4,7 @@
     "url": "https://justunknown.com"
   },
   "category": "kits",
-  "description": "Racing in 3-D on the engine's wheeled vehicles (Jolt): player and AI drivers, races with laps, positions, wrong way and respawns, kart items (turbos, cones, tyres, shields), damage and flying debris, smoke and dust, chase and TV cameras, ghost laps, replays, and a second camera view for split-screen. And top-down racing in 2-D on Box2D: cars with tyre grip and drifts, the same race rules and AI, a camera that leads the car, and ghost laps. 3-D on Windows, macOS, Linux, Android and iOS (3-D does not run on the web); 2-D everywhere.",
+  "description": "Racing in 3-D on the engine's wheeled vehicles (Jolt): player and AI drivers, races with laps, positions, wrong way and respawns, kart items (turbos, cones, tyres, shields), damage and flying debris, smoke and dust, chase and TV cameras, ghost laps, replays, and a second camera view for split-screen. And top-down racing in 2-D on Box2D: cars with tyre grip and drifts, the same race rules and AI, a camera that leads the car, and ghost laps. 3-D on Windows, macOS, Linux, Android and iOS, and in a browser with WebGL 2 from just_game_engine 2.3.0; 2-D everywhere.",
   "editor": {
     "editorOnlyLibraries": [
       "editor.dart",
