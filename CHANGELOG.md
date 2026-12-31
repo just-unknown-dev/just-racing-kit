@@ -1,4 +1,4 @@
-## Unreleased
+## 0.2.0-beta.1
 
 - Top-down 2-D racing on Box2D. `RaceCar2DComponent` on a `TopDownCar2DComponent` (`TopDownCarSystem`: engine, brakes that never push past a stop, tyre grip that kills a slide, a hand brake that drifts, grass), driven by `HumanDriver2DSystem` (eased steering, brakes that reverse once stopped, a drift that charges a mini-turbo) or `AiDriver2DSystem` (the racing line, braking for corners, lanes and overtaking, backing out when stuck, a rubber band). Tracks: `RaceTrack2DComponent` (with `unitsPerMetre`), `RaceWaypoint2DComponent`, `RaceGridSlot2DComponent`. `RaceSystem2D` runs the race under the same rules and events as `RaceSystem`; `RaceCamera2D` leads the car from above; `RaceRecorder2DSystem` keeps ghost laps (`CarRig2D`). `RacingKit.systems2D` / `registerSystems2D` add them.
 - The race rules are shared: `RaceRules` (what both race systems are), `RaceCarComponent` and `RaceTrackComponent` (what the 3-D and 2-D cars and tracks are; `RaceCarComponent.of(entity)` finds either). `TrackLine` lies on a `TrackPlane`: the ground of a 3-D world or a 2-D one. `PoseTape` records any `PoseRig`.
